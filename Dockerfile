@@ -6,15 +6,15 @@ ARG PIP_MIRROR=https://pypi.org/simple
 # curl-minimal 已提供 curl 命令，勿装 curl（与 curl-minimal 冲突）
 # glibc-langpack-zh 提供 UTF-8 locale，否则 expect 发送中文会变 ????
 # net-tools 提供 route 命令，ctEAO 配置隧道路由依赖它
-# tzdata + TZ 时区设为 UTC+8
+# tzdata 提供 Asia/Shanghai（中国标准时间，UTC+8）
 # iptables: ctEAO 登录后创建 DNS 劫持 DNAT 规则(udp 53 -> 127.0.0.1:61119)必需，
 # 缺失会导致内网域名解析到公网不可达入口
 RUN dnf -y install expect iproute python3-pip glibc-langpack-zh net-tools tzdata iptables && \
     dnf clean all && \
     echo "export LANG=C.UTF-8" > /etc/profile.d/lang.sh
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=Asia/Shanghai
-RUN ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime && \
-    echo "Asia/Shanghai" > /etc/timezone
+RUN ln -sf "/usr/share/zoneinfo/${TZ}" /etc/localtime && \
+    echo "${TZ}" > /etc/timezone
 
 # 安装两个本地 rpm。AOne 的 %pre/%post 脚本调用 systemctl（容器无 systemd）会失败，
 # 用 --noscripts 跳过，再手动建 AOne 软链；mihomo 正常 dnf 安装。
@@ -41,9 +41,10 @@ RUN dnf -y install --setopt=install_weak_deps=False nodejs npm && \
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY config.exp /usr/local/bin/config.exp
 COPY login.exp /usr/local/bin/login.exp
+COPY login-window.sh /usr/local/bin/login-window.sh
 COPY ocr.py /usr/local/bin/ocr.py
 RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/config.exp \
-             /usr/local/bin/login.exp /usr/local/bin/ocr.py
+             /usr/local/bin/login.exp /usr/local/bin/login-window.sh /usr/local/bin/ocr.py
 
 WORKDIR /data/aone
 
